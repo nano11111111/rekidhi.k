@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>近代文化(近代・現代)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        serif: ['"Noto Serif JP"', 'serif'],
+                    },
+                    colors: {
+                        stone: {
+                            50: '#fafaf9', 100: '#f5f5f4', 200: '#e7e5e4', 300: '#d6d3d1',
+                            400: '#a8a29e', 500: '#78716c', 600: '#57534e', 700: '#44403c',
+                            800: '#292524', 900: '#1c1917',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'fade-in-up': 'fadeInUp 0.5s ease-out',
+                        'ping-slow': 'ping 2s cubic-bezier(0, 0, 0.2, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        fadeInUp: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans selection:bg-rose-100 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-stone-900 text-stone-50 shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold font-serif tracking-wider">近代文化(近代・現代)</h1>
+                <p class="text-xs text-stone-400">明治・大正期の文芸思潮を整理</p>
+            </div>
+            <div id="header-status" class="hidden md:block text-xs text-stone-500 bg-stone-800 px-3 py-1 rounded-full">
+                カードをタップして比較
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 flex-grow w-full">
+        
+        <!-- Navigation Tabs -->
+        <div id="tabs-container" class="flex overflow-x-auto space-x-2 pb-4 mb-4 border-b border-stone-200 scrollbar-hide"></div>
+
+        <!-- Comparison View Area -->
+        <div id="comparison-view"></div>
+
+        <!-- Game Area -->
+        <div id="game-view" class="hidden mb-8"></div>
+
+        <!-- Content Grid Area -->
+        <div id="content-area" class="mb-6">
+            <h2 id="section-title" class="text-xl font-bold mb-4 flex items-center text-stone-700"></h2>
+            <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </div>
+
+        <!-- Info Footer -->
+        <div class="mt-12 p-6 bg-white rounded-xl border border-stone-200 text-center">
+            <i data-lucide="info" class="mx-auto text-stone-400 mb-2 w-6 h-6"></i>
+            <p class="text-sm text-stone-500">
+                このアプリはアップロードされた学習資料の構成に基づき、近代文学史の主要項目を整理したものです。<br/>
+                実際のテスト勉強や理解を深めるために、カードを選択して並べてみる学習法をおすすめします。
+            </p>
+        </div>
+
+    </main>
+
+    <script>
+        // --- Data Definitions ---
+        const DATA = {
+            magazines: [
+                { id: 'm1', name: '明六雑誌', period: '明治7年 (1874)', yearInt: 1874, group: '森有礼・福沢諭吉 (明六社)', movement: '啓蒙思想', desc: '明六社の機関誌。演説会と雑誌を通じて、西洋の啓蒙思想や自由主義を日本に紹介した。' },
+                { id: 'm2', name: '団団珍聞 (まるまるちんぶん)', period: '明治10年 (1877)', yearInt: 1877, group: '野村文夫', movement: '戯作・風刺', desc: '東京の週刊雑誌。ビゴーが挿絵を担当したことでも知られ、狂歌や風刺画で政治・社会を風刺批判した。' },
+                { id: 'm3', name: '我楽多文庫 (がらくたぶんこ)', period: '明治18年 (1885)', yearInt: 1885, group: '尾崎紅葉・山田美妙 (硯友社)', movement: '写実主義 (初期)', desc: '尾崎紅葉・山田美妙らが結成した硯友社の文芸同人誌。娯楽性を重視しつつ写実的描写を試みた。' },
+                { id: 'm4', name: '女学雑誌', period: '明治18年 (1885)', yearInt: 1885, group: '巌本善治', movement: 'ロマン主義的・キリスト教', desc: '巌本善治が編集した、日本最初の本格的女性雑誌。キリスト教精神に基づく女性解放を唱えた。' },
+                { id: 'm5', name: '国民之友', period: '明治20年 (1887)', yearInt: 1887, group: '徳富蘇峰 (民友社)', movement: '平民主義', desc: '民友社の機関誌。徳富蘇峰らが平民主義を主張して若者の支持を集めたが、後に蘇峰の国家主義への転向により『国民新聞』に吸収された。' },
+                { id: 'm6', name: '日本人', period: '明治21年 (1888)', yearInt: 1888, group: '三宅雪嶺・志賀重昂 (政教社)', movement: '国粋保存主義', desc: '政教社の機関誌。三宅雪嶺らが国粋保存主義を主唱し欧化政策を批判。のちに『日本及日本人』と改称された。' },
+                { id: 'm7', name: '文学界', period: '明治26年 (1893)', yearInt: 1893, group: '北村透谷・島崎藤村', movement: '浪漫主義', desc: '北村透谷らが創刊した文芸誌。樋口一葉の小説や島崎藤村の詩などを紹介し、浪漫主義文学の中心となった。' },
+                { id: 'm8', name: '太陽', period: '明治28年 (1895)', yearInt: 1895, group: '博文館', movement: '総合雑誌', desc: '東京博文館発行の総合雑誌。高山樗牛が編集主幹として「日本主義」を主唱するなど、広く大衆に読まれた。' },
+                { id: 'm9', name: '少年世界', period: '明治28年 (1895)', yearInt: 1895, group: '巌谷小波', movement: '児童文学', desc: '東京博文館が発行した明治の代表的少年雑誌。巌谷小波がお伽噺や冒険小説を掲載し、児童文学を確立した。' },
+                { id: 'm10', name: 'ホトトギス', period: '明治30年 (1897)', yearInt: 1897, group: '正岡子規・高浜虚子', movement: '写生・花鳥諷詠', desc: '松山で創刊された俳句雑誌。正岡子規や高浜虚子が協力し、俳句革新の拠点となった。' },
+                { id: 'm11', name: '労働世界', period: '明治30年 (1897)', yearInt: 1897, group: '片山潜', movement: '社会主義', desc: '労働組合期成会・鉄工組合の機関誌。日本最初の労働組合雑誌として労働運動を牽引した。' },
+                { id: 'm12', name: '中央公論', period: '明治32年 (1899)', yearInt: 1899, group: '滝田樗陰 (編集長)', movement: '総合雑誌・デモクラシー', desc: '社会評論・学術・思想・文芸などを扱う総合雑誌。滝田樗陰の協力により発展し、大正デモクラシー期に影響力を持った。' },
+                { id: 'm13', name: '明星', period: '明治33年 (1900)', yearInt: 1900, group: '与謝野鉄幹・晶子 (新詩社)', movement: '浪漫主義', desc: '明星派・新詩社の機関誌。与謝野鉄幹・晶子夫妻が中心となり、浪漫主義運動を展開した。' },
+                { id: 'm14', name: 'アララギ', period: '明治41年 (1908)', yearInt: 1908, group: '伊藤左千夫・斎藤茂吉', movement: 'アララギ派', desc: '伊藤左千夫が創刊した短歌雑誌。正岡子規の写生説を継承し、万葉調の歌風を確立した。' },
+                { id: 'm15', name: '白樺', period: '明治43年 (1910)', yearInt: 1910, group: '武者小路実篤・志賀直哉', movement: '白樺派 (人道主義)', desc: '武者小路実篤や志賀直哉ら学習院出身者による白樺派の同人誌。理想主義・人道主義を掲げた。' },
+                { id: 'm16', name: '青鞜 (せいとう)', period: '明治44年 (1911)', yearInt: 1911, group: '平塚らいてう', movement: '女性文学・フェミニズム', desc: '青鞜社の機関誌。創刊号で平塚らいてうは、「元始、女性は実に太陽であった」と高らかに宣言した。' }
+            ],
+            poetry: [
+                { id: 'p1', name: '新体詩抄', author: '外山正一・矢田部良吉ら', year: '明治15年 (1882)', yearInt: 1882, style: '新体詩 (近体詩)', work: '「抜刀隊」など', desc: '新体詩（西洋の詩にならいつくられた詩）の先駆的詩集。' },
+                { id: 'p2', name: '於母影 (おもかげ)', author: '森鴎外ら (新声社)', year: '明治22年 (1889)', yearInt: 1889, style: '訳詩集', work: 'ゲーテ、ハイネ等の訳', desc: '森鴎外を中心とする「新声社」による訳詩集。流麗な訳語で評価が高い。' },
+                { id: 'p3', name: '若菜集', author: '島崎藤村', year: '明治30年 (1897)', yearInt: 1897, style: '浪漫的抒情詩', work: '「初恋」「千曲川旅情の歌」', desc: '七五調の叙情詩が中心。近代詩の形式を確立した金字塔。' },
+                { id: 'p4', name: '天地有情', author: '土井晩翠', year: '明治32年 (1899)', yearInt: 1899, style: '浪漫詩', work: '「荒城の月」', desc: '「荒城の月」などが収められている。藤村の女性的な詩風に対し、男性的で格調高い詩風。' },
+                { id: 'p5', name: '白羊宮 (はくようきゅう)', author: '薄田泣菫', year: '明治39年 (1906)', yearInt: 1906, style: '古典主義', work: '「あゝ大和にしあらましかば」', desc: 'ロマン的文語定型詩を収める。言葉の美しさと形式の完成を追求した。' },
+                { id: 'p6', name: '海潮音', author: '上田敏 (訳)', year: '明治38年 (1905)', yearInt: 1905, style: '象徴詩 (翻訳)', work: '「落葉」(ヴェルレーヌ)', desc: 'ヨーロッパ近代詩の訳詩集。フランス象徴詩を見事な日本語に移し替えた。' },
+                { id: 'p7', name: '邪宗門', author: '北原白秋', year: '明治42年 (1909)', yearInt: 1909, style: '象徴詩・耽美派', work: '「室内庭園」など', desc: '異国情緒（エキゾチズム）と官能美を描いた象徴詩集。' }
+            ],
+            tanka: [
+                { id: 't1', name: '孝女・白菊の歌', representative: '落合直文', mag: '新体詩として発表', style: '新体詩 (短歌革新の萌芽)', work: '「孝女白菊の歌」', desc: '短歌革新をめざし、「浅香社」を結成した落合直文による長編詩。' },
+                { id: 't2', name: '雑誌『明星』', representative: '与謝野鉄幹', mag: '明星', style: '浪漫主義', work: 'ー', desc: '「新詩社」を創立し、しだいにロマン主義運動を展開した。' },
+                { id: 't3', name: 'みだれ髪', representative: '与謝野晶子', mag: '第一歌集', style: '浪漫主義', work: '「その子二十櫛にながるる黒髪の...」', desc: '情熱的な恋愛と官能的な「生」への賛歌をうたった、晶子の第一歌集。' },
+                { id: 't4', name: '一握の砂', representative: '石川啄木', mag: '第一歌集', style: '生活派・三行書き', work: '「はたらけどはたらけど猶わが生活...」', desc: '過去・現在の生活感情をうたう。三行書きのスタイルが特徴。' },
+                { id: 't5', name: '悲しき玩具', representative: '石川啄木', mag: '第二歌集 (死後)', style: '生活派', work: '「呼吸すれば、胸の中にて鳴る音あり...」', desc: '生活苦・病苦をうたう。作者が肺結核で死亡した後に刊行された。' },
+                { id: 't6', name: '歌よみに与ふる書', representative: '正岡子規', mag: '新聞『日本』連載', style: '歌論 (写生説)', work: '「貫之は下手な歌よみにて...」', desc: '「根岸短歌会」を設立。万葉調の復興を主張し、古今調を否定して短歌革新運動を展開した。' },
+                { id: 't7', name: '雑誌『アララギ』', representative: '伊藤左千夫', mag: 'アララギ', style: 'アララギ派', work: 'ー', desc: '万葉調と写生が基本。左千夫は小説『野菊の墓』の作者としても有名。' },
+                { id: 't8', name: '雑誌『馬酔木 (あしび)』', representative: '長塚節', mag: '馬酔木', style: '根岸短歌会系', work: 'ー', desc: '根岸短歌会機関誌。長塚節は、写生文を基調とする近代農民文学『土』の作者としても有名。' }
+            ],
+            haiku: [
+                { id: 'h0', name: '俳句雑誌', representative: '正岡子規', mag: 'ー', style: '俳句革新', work: 'ー', desc: '俳句革新運動を展開。' },
+                { id: 'h1', name: '雑誌『ホトトギス』', representative: '高浜虚子', mag: 'ホトトギス', style: '写生・花鳥諷詠', work: '「桐一葉日当たりながら落ちにけり」', desc: '伝統を重んじ、客観写生・花鳥諷詠を主唱した。' }
+            ],
+            games: [
+                { id: 'g1', name: '「創刊号」ペア合わせ', type: 'memory', desc: '雑誌名とその中心人物が書かれたカードをペアにするゲーム。全て表向きでスタートし、正しいペアを選ぶと消えます。', difficulty: '★☆☆', label: 'ペア合わせ' },
+                { id: 'g2', name: '文豪タイムライン', type: 'timeline', desc: '明治・大正期の出来事を古い順に並べ替える歴史パズル。', difficulty: '★★☆', label: 'タイムライン' },
+                { id: 'g3', name: '文豪リンクマスター', type: 'linkmaster', desc: '「作品名」→「人物」→「出版社/結社」を正しく繋げる3択マッチングゲーム。', difficulty: '★★★', label: 'リンク' },
+                { id: 'g4', name: '復習モード', type: 'review', desc: '各ゲームで間違えた問題だけを重点的に復習します。苦手をつぶして完璧を目指そう！', difficulty: '変動', label: '復習' }
+            ]
+        };
+
+        const TABS = [
+            { id: 'magazines', label: '雑誌', icon: 'book-open', color: 'text-rose-700', bg: 'bg-rose-500' },
+            { id: 'poetry', label: '詩歌', icon: 'feather', color: 'text-indigo-700', bg: 'bg-indigo-500' },
+            { id: 'haiku', label: '俳句', icon: 'scroll', color: 'text-amber-700', bg: 'bg-amber-500' },
+            { id: 'tanka', label: '短歌', icon: 'pen-tool', color: 'text-emerald-700', bg: 'bg-emerald-500' },
+            { id: 'games', label: '学習ゲーム', icon: 'gamepad-2', color: 'text-purple-700', bg: 'bg-purple-500' }
+        ];
+
+        // --- State Management ---
+        const state = {
+            activeTab: 'magazines',
+            selectedItems: [],
+            activeGame: null,
+            reviewQueue: [], // Stores objects { id, type, data, mistakes: count }
+            
+            // Game specific states
+            game: {
+                // Memory
+                cards: [],
+                selectedIndices: [],
+                matchedPairs: [],
+                mistakes: [], // list of itemIds mistaken
+                disabled: false,
+                
+                // Timeline
+                items: [], 
+                status: 'playing', // playing, result
+                
+                // Linkmaster
+                phase: 'question', 
+                currentQuestion: null,
+                choices: [],
+                score: 0,
+                history: []
+            }
+        };
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTabs();
+            updateUI();
+        });
+
+        // --- Helper: Add to Review Queue ---
+        function addToReviewQueue(item, type, questionData = null) {
+            const existing = state.reviewQueue.find(r => r.id === item.id && r.type === type);
+            if (existing) {
+                existing.mistakes++;
+            } else {
+                state.reviewQueue.push({
+                    id: item.id,
+                    type: type,
+                    data: item,
+                    questionData: questionData || item, // For complex questions like LinkMaster
+                    mistakes: 1
+                });
+            }
+        }
+
+        function removeFromReviewQueue(id, type) {
+            const idx = state.reviewQueue.findIndex(r => r.id === id && r.type === type);
+            if (idx >= 0) {
+                state.reviewQueue.splice(idx, 1);
+            }
+        }
+
+        // --- Render Functions ---
+
+        function renderTabs() {
+            const container = document.getElementById('tabs-container');
+            container.innerHTML = TABS.map(tab => {
+                const isActive = state.activeTab === tab.id;
+                const activeClasses = isActive 
+                    ? `bg-white shadow-md ${tab.color} ring-1 ring-stone-200` 
+                    : 'text-stone-500 hover:bg-stone-100 hover:text-stone-700';
+                
+                return `
+                    <button onclick="handleTabClick('${tab.id}')" class="flex items-center space-x-2 px-6 py-3 rounded-full font-bold transition-all whitespace-nowrap ${activeClasses}">
+                        <i data-lucide="${tab.icon}" class="w-4 h-4"></i>
+                        <span>${tab.label}</span>
+                    </button>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function updateUI() {
+            const headerStatus = document.getElementById('header-status');
+            headerStatus.textContent = state.activeTab === 'games' ? '楽しみながら覚えよう' : 'カードをタップして比較';
+
+            const contentArea = document.getElementById('content-area');
+            const gameView = document.getElementById('game-view');
+            const comparisonView = document.getElementById('comparison-view');
+
+            if (state.activeGame) {
+                contentArea.classList.add('hidden');
+                comparisonView.innerHTML = ''; 
+                gameView.classList.remove('hidden');
+                renderActiveGame();
+            } else {
+                contentArea.classList.remove('hidden');
+                gameView.classList.add('hidden');
+                gameView.innerHTML = '';
+                renderComparison();
+                renderCardsGrid();
+            }
+            lucide.createIcons();
+        }
+
+        function renderCardsGrid() {
+            const grid = document.getElementById('cards-grid');
+            const sectionTitle = document.getElementById('section-title');
+            
+            if (state.activeTab === 'games') {
+                sectionTitle.innerHTML = `<span class="mr-2">ゲームメニュー</span>`;
+            } else {
+                sectionTitle.innerHTML = `<span class="mr-2">一覧</span><span class="text-sm font-normal text-stone-400 ml-2">${DATA[state.activeTab].length}件の項目</span>`;
+            }
+
+            const items = DATA[state.activeTab];
+            grid.innerHTML = items.map(item => {
+                if (state.activeTab === 'games') {
+                    // Game Menu Card
+                    let iconName = 'gamepad-2';
+                    if (item.type === 'linkmaster') iconName = 'link';
+                    if (item.type === 'review') iconName = 'book-open';
+                    
+                    const isReview = item.type === 'review';
+                    const reviewCount = state.reviewQueue.length;
+                    const disabled = isReview && reviewCount === 0;
+
+                    return `
+                        <div onclick="${disabled ? '' : `startGame('${item.type}')`}" class="cursor-pointer border-2 ${isReview ? 'border-amber-200' : 'border-purple-200'} bg-white p-6 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col items-center text-center group ${disabled ? 'opacity-50 grayscale cursor-not-allowed' : ''}">
+                            <div class="${isReview ? 'bg-amber-100' : 'bg-purple-100'} p-4 rounded-full mb-4 group-hover:scale-110 transition-transform">
+                                <i data-lucide="${iconName}" class="${isReview ? 'text-amber-600' : 'text-purple-600'} w-8 h-8"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-stone-800 mb-2">${item.name}</h3>
+                            <span class="text-xs font-bold ${isReview ? 'bg-amber-100 text-amber-700' : 'bg-purple-100 text-purple-700'} px-2 py-1 rounded mb-3">
+                                ${isReview ? `復習待機: ${reviewCount}問` : item.difficulty}
+                            </span>
+                            <p class="text-sm text-stone-600 mb-6">${item.desc}</p>
+                            <button class="mt-auto flex items-center ${isReview ? 'bg-amber-600' : 'bg-purple-600'} text-white px-6 py-2 rounded-full font-bold group-hover:brightness-110 transition-colors">
+                                <i data-lucide="play-circle" class="mr-2 w-4 h-4"></i> ${disabled ? '復習なし' : '遊ぶ'}
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    const isSelected = state.selectedItems.find(i => i.id === item.id);
+                    const tabConfig = TABS.find(t => t.id === state.activeTab);
+                    const tagColor = tabConfig ? tabConfig.bg : 'bg-gray-500';
+                    const borderClass = isSelected ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-stone-200 bg-white hover:border-stone-300';
+                    let subtitle = item.group || item.author || item.representative;
+                    let meta = item.period || item.year || item.mag;
+                    let tag = item.movement || item.style;
+
+                    return `
+                        <div onclick="toggleSelection('${item.id}')" class="relative cursor-pointer transition-all duration-300 border-2 rounded-lg p-4 shadow-sm hover:shadow-md ${borderClass}">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="px-2 py-0.5 text-xs font-bold rounded text-white ${tagColor}">${tag}</span>
+                                ${isSelected ? '<i data-lucide="check-circle" class="text-blue-600 w-5 h-5"></i>' : ''}
+                            </div>
+                            <h3 class="text-xl font-serif font-bold text-stone-800 mb-1">${item.name}</h3>
+                            <p class="text-sm font-semibold text-stone-600 mb-2">${subtitle}</p>
+                            <p class="text-xs text-stone-500 mb-3">${meta}</p>
+                            <div class="border-t border-stone-100 pt-2">
+                                <p class="text-sm text-stone-700 leading-relaxed line-clamp-3">${item.desc}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function renderComparison() {
+            const container = document.getElementById('comparison-view');
+            if (state.selectedItems.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            const cardsHtml = state.selectedItems.map((item, idx) => {
+                let subLabel = "中心人物・作者";
+                let subValue = item.group || item.author || item.representative;
+                let tagLabel = "流派・傾向";
+                let tagValue = item.movement || item.style;
+                let workLabel = "代表作";
+                let workValue = item.work || '（記載なし）';
+
+                return `
+                    <div class="bg-stone-700 p-4 rounded-lg border border-stone-600 animate-fade-in-up" style="animation-delay: ${idx * 0.1}s">
+                        <h3 class="text-xl font-bold text-yellow-400 mb-2 font-serif">${item.name}</h3>
+                        <div class="space-y-3 text-sm">
+                            <div><span class="block text-stone-400 text-xs uppercase">${subLabel}</span><span class="font-medium">${subValue}</span></div>
+                            <div><span class="block text-stone-400 text-xs uppercase">${tagLabel}</span><span class="font-medium text-white bg-stone-600 px-1 rounded inline-block">${tagValue}</span></div>
+                            <div><span class="block text-stone-400 text-xs uppercase">${workLabel}</span><span class="font-serif italic text-stone-200">${workValue}</span></div>
+                            <div><span class="block text-stone-400 text-xs uppercase">特徴・解説</span><p class="text-stone-300 leading-relaxed mt-1 text-xs">${item.desc}</p></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const emptySlotHtml = state.selectedItems.length < 3 ? `
+                <div class="hidden md:flex items-center justify-center p-4 border-2 border-dashed border-stone-600 rounded-lg text-stone-500 text-sm">あと${3 - state.selectedItems.length}つ選択して比較できます</div>
+            ` : '';
+
+            container.innerHTML = `
+                <div class="bg-stone-800 text-stone-100 p-4 rounded-xl mb-8 shadow-xl animate-fade-in-up">
+                    <div class="flex justify-between items-center mb-4 border-b border-stone-600 pb-2">
+                        <h2 class="text-lg font-bold flex items-center"><i data-lucide="layout" class="mr-2 w-5 h-5"></i> 比較モード (${state.selectedItems.length}/3)</h2>
+                        <button onclick="clearSelection()" class="text-xs flex items-center bg-stone-700 hover:bg-stone-600 px-3 py-1 rounded transition-colors"><i data-lucide="x" class="mr-1 w-3 h-3"></i> 選択解除</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">${cardsHtml}${emptySlotHtml}</div>
+                </div>
+            `;
+        }
+
+        // --- Logic Handlers ---
+        function handleTabClick(tabId) {
+            state.activeTab = tabId;
+            state.selectedItems = [];
+            state.activeGame = null;
+            renderTabs();
+            updateUI();
+        }
+
+        function toggleSelection(itemId) {
+            if (state.activeTab === 'games') return;
+            const items = DATA[state.activeTab];
+            const item = items.find(i => i.id === itemId);
+            if (!item) return;
+            const existingIndex = state.selectedItems.findIndex(i => i.id === itemId);
+            if (existingIndex >= 0) {
+                state.selectedItems.splice(existingIndex, 1);
+            } else {
+                if (state.selectedItems.length < 3) state.selectedItems.push({ ...item, type: state.activeTab });
+            }
+            updateUI();
+        }
+
+        function clearSelection() {
+            state.selectedItems = [];
+            updateUI();
+        }
+
+        // --- Game System ---
+        function startGame(type) {
+            state.activeGame = type;
+            if (type === 'memory') initMemoryGame();
+            if (type === 'timeline') initTimelineGame();
+            if (type === 'linkmaster') initLinkMasterGame();
+            if (type === 'review') initReviewGame();
+            updateUI();
+        }
+
+        function closeGame() {
+            state.activeGame = null;
+            updateUI();
+        }
+
+        // --- Active Game Render ---
+        function renderActiveGame() {
+            const container = document.getElementById('game-view');
+            let title = '', icon = 'gamepad-2';
+            if (state.activeGame === 'memory') title = '「創刊号」ペア合わせ';
+            if (state.activeGame === 'timeline') title = '文豪タイムライン';
+            if (state.activeGame === 'linkmaster') { title = '文豪リンクマスター'; icon = 'link'; }
+            if (state.activeGame === 'review') { title = '復習モード'; icon = 'book-open'; }
+
+            let contentHtml = '';
+
+            // --- REVIEW MODE ---
+            if (state.activeGame === 'review') {
+                if (state.game.reviewFinished) {
+                    contentHtml = `
+                        <div class="text-center py-10 animate-fade-in">
+                            <h2 class="text-3xl font-bold text-yellow-400 mb-4">復習完了！</h2>
+                            <p class="mb-6 text-stone-300">現在の復習キューは空です。素晴らしい！</p>
+                            <button onclick="closeGame()" class="bg-stone-600 hover:bg-stone-500 text-white font-bold py-2 px-6 rounded-full">メニューへ戻る</button>
+                        </div>`;
+                } else if (state.game.reviewItem) {
+                    const item = state.game.reviewItem;
+                    // Review Item Header
+                    const mistakeBadge = `<span class="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-bl-lg">ミス回数: ${item.mistakes}</span>`;
+                    
+                    if (state.game.showAnswer) {
+                        // Answer View
+                        contentHtml = `
+                            <div class="relative bg-stone-700 p-6 rounded-lg animate-fade-in text-center">
+                                ${mistakeBadge}
+                                <h3 class="text-xl text-red-400 font-bold mb-4">不正解...</h3>
+                                <p class="mb-2">正解は...</p>
+                                <div class="bg-stone-800 p-4 rounded mb-4 inline-block text-left">
+                                    <div class="font-bold text-lg text-yellow-400 mb-1">${item.data.name}</div>
+                                    <div class="text-sm text-stone-300">${item.data.desc}</div>
+                                </div>
+                                <br/>
+                                <button onclick="nextReviewItem()" class="bg-stone-500 hover:bg-stone-400 text-white font-bold py-2 px-6 rounded-full">次へ</button>
+                            </div>
+                        `;
+                    } else {
+                        // Question View based on type
+                        if (item.type === 'linkmaster') {
+                            const q = item.questionData;
+                            const isPerson = !state.game.reviewPhase || state.game.reviewPhase === 'person';
+                            const choices = state.game.reviewChoices;
+                            
+                            contentHtml = `
+                                <div class="relative text-center mb-8">
+                                    ${mistakeBadge}
+                                    <span class="text-xs text-stone-400 block mb-2">復習チャレンジ</span>
+                                    <h2 class="text-3xl font-serif font-bold text-yellow-400 mb-6">${q.name}</h2>
+                                    <p class="text-lg font-bold text-purple-200 mb-4">
+                                        ${isPerson ? 'この作品・雑誌の「人物」は？' : '関連する「出版社・結社・掲載誌」は？'}
+                                    </p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        ${choices.map(c => `<button onclick="handleReviewAnswer('${c.replace(/'/g, "\\'")}')" class="bg-stone-700 hover:bg-purple-700 p-4 rounded-lg font-bold border border-stone-600 text-white">${c}</button>`).join('')}
+                                    </div>
+                                </div>
+                            `;
+                        } else if (item.type === 'memory') {
+                             const choices = state.game.reviewChoices;
+                             contentHtml = `
+                                <div class="relative text-center mb-8">
+                                    ${mistakeBadge}
+                                    <span class="text-xs text-stone-400 block mb-2">ペア合わせ復習</span>
+                                    <h2 class="text-3xl font-serif font-bold text-yellow-400 mb-6">${item.data.name}</h2>
+                                    <p class="text-lg font-bold text-purple-200 mb-4">これに関連する人物は？</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        ${choices.map(c => `<button onclick="handleReviewAnswer('${c.replace(/'/g, "\\'")}')" class="bg-stone-700 hover:bg-purple-700 p-4 rounded-lg font-bold border border-stone-600 text-white">${c}</button>`).join('')}
+                                    </div>
+                                </div>
+                            `;
+                        } else if (item.type === 'timeline') {
+                             // Simplified timeline review: Just ask for the year or verify older/newer?
+                             // Let's make it a simple "Sort these 5" again but purely focusing on getting it right once
+                             contentHtml = `<div class="text-center p-8">タイムラインの復習は、通常のゲームモードで再挑戦してください。（実装簡略化のため）<br/><button onclick="nextReviewItem()" class="mt-4 bg-stone-500 px-4 py-2 rounded">スキップ</button></div>`;
+                        }
+                    }
+                }
+            }
+
+            // --- MEMORY GAME ---
+            else if (state.activeGame === 'memory') {
+                const isGameOver = state.game.cards.length > 0 && state.game.matchedPairs.length * 2 === state.game.cards.length;
+                if (isGameOver) {
+                    // Result Screen
+                    const totalAttempts = state.game.attempts;
+                    const mistakeCount = state.game.mistakes.length;
+                    const score = Math.max(0, 100 - (mistakeCount * 10)); // Simple scoring
+                    
+                    const mistakeListHtml = state.game.mistakes.map(id => {
+                        const item = DATA.magazines.find(m => m.id === id);
+                        return `<div class="text-left bg-stone-700 p-3 rounded mb-2 border-l-4 border-red-500">
+                            <div class="font-bold text-yellow-400">${item.name}</div>
+                            <div class="text-xs text-stone-300">${item.desc}</div>
+                        </div>`;
+                    }).join('');
+
+                    contentHtml = `
+                        <div class="text-center py-6 animate-fade-in">
+                            <h2 class="text-3xl font-bold text-yellow-400 mb-2">ゲームクリア！</h2>
+                            <p class="text-xl mb-4">正答率スコア: ${score}点</p>
+                            
+                            ${mistakeListHtml ? `
+                                <div class="bg-stone-800 p-4 rounded-lg mb-6 max-h-60 overflow-y-auto">
+                                    <h3 class="text-red-400 font-bold mb-2">間違えたペアと解説</h3>
+                                    ${mistakeListHtml}
+                                </div>
+                            ` : '<p class="text-green-400 font-bold mb-6">全問正解！素晴らしい！</p>'}
+
+                            <button onclick="initMemoryGame(); renderActiveGame();" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-6 rounded-full inline-flex items-center">
+                                <i data-lucide="refresh-cw" class="mr-2 w-4 h-4"></i> もう一度
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    const cardsGrid = state.game.cards.map((card, idx) => {
+                        const isMatched = state.game.matchedPairs.includes(card.pairId);
+                        if (isMatched) return `<div class="h-24 sm:h-32 opacity-0"></div>`; // Placeholder
+
+                        const isSelected = state.game.selectedIndices.includes(idx);
+                        const classes = isSelected 
+                            ? 'bg-yellow-100 text-stone-900 border-4 border-yellow-400 scale-105' 
+                            : 'bg-white text-stone-900 border-2 border-stone-300 hover:bg-stone-100';
+                        
+                        return `
+                            <div onclick="handleMemoryClick(${idx})" class="h-24 sm:h-32 cursor-pointer rounded-lg flex items-center justify-center p-2 text-center text-sm font-bold transition-all duration-200 transform ${classes}">
+                                <div>
+                                    <p class="text-xs text-stone-500 mb-1">${card.type === 'name' ? '雑誌' : '人物'}</p>
+                                    <p>${card.type === 'person' ? card.fullContent : card.content}</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    
+                    contentHtml = `
+                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 mb-4">
+                            ${cardsGrid}
+                        </div>
+                        <p class="text-xs text-center mt-4 text-stone-400">ペアを選んでタップしてください</p>
+                    `;
+                }
+            } 
+            // --- TIMELINE GAME ---
+            else if (state.activeGame === 'timeline') {
+                if (state.game.status === 'result') {
+                    const isCorrect = state.game.isCorrect;
+                    const items = state.game.items;
+                    
+                    const explanationHtml = items.map((item, idx) => {
+                         // Original correct order logic needed here. Simplified: assume DATA array order is broadly correct-ish for date, but better to use yearInt.
+                         // Actually, let's just show the item details.
+                         return `
+                            <div class="bg-stone-700 p-3 rounded mb-2 text-left flex items-start">
+                                <span class="bg-stone-900 text-stone-400 px-2 rounded text-xs mr-2 mt-1">${item.yearInt}年</span>
+                                <div>
+                                    <div class="font-bold text-yellow-400">${item.name}</div>
+                                    <div class="text-xs text-stone-300">${item.desc}</div>
+                                </div>
+                            </div>
+                         `;
+                    }).join('');
+
+                     contentHtml = `
+                        <div class="text-center py-6 animate-fade-in">
+                             ${isCorrect ? '<i data-lucide="check-circle" class="w-16 h-16 text-green-500 mx-auto mb-4"></i>' : '<i data-lucide="x" class="w-16 h-16 text-red-500 mx-auto mb-4"></i>'}
+                             <h2 class="text-2xl font-bold text-white mb-2">${isCorrect ? '正解！' : '残念...'}</h2>
+                             
+                             <div class="bg-stone-800 p-4 rounded-lg mb-6 max-h-80 overflow-y-auto">
+                                <h3 class="text-stone-300 font-bold mb-3 border-b border-stone-600 pb-2">解説・年表</h3>
+                                ${explanationHtml}
+                             </div>
+
+                             <button onclick="initTimelineGame(); renderActiveGame();" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-6 rounded-full inline-flex items-center">
+                                <i data-lucide="refresh-cw" class="mr-2 w-4 h-4"></i> 別の問題
+                            </button>
+                        </div>
+                     `;
+                } else {
+                    const listHtml = state.game.items.map((item, idx) => {
+                        const upDisabled = idx === 0 ? 'text-stone-600 cursor-not-allowed' : 'text-stone-300 hover:bg-stone-600 cursor-pointer';
+                        const downDisabled = idx === state.game.items.length - 1 ? 'text-stone-600 cursor-not-allowed' : 'text-stone-300 hover:bg-stone-600 cursor-pointer';
+                        return `
+                            <div class="flex items-center justify-between p-3 rounded bg-stone-700 border border-stone-600 animate-fade-in">
+                                <div class="flex items-center space-x-3">
+                                    <span class="bg-stone-900 text-stone-400 px-2 py-1 rounded text-xs w-8 text-center">${idx + 1}</span>
+                                    <div>
+                                        <span class="text-xs bg-stone-500 px-1 rounded mr-2 opacity-70">${item.type}</span>
+                                        <span class="font-bold">${item.name}</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col space-y-1">
+                                    <button onclick="moveTimelineItem(${idx}, -1)" class="p-1 rounded ${upDisabled}"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+                                    <button onclick="moveTimelineItem(${idx}, 1)" class="p-1 rounded ${downDisabled}"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    contentHtml = `
+                        <p class="text-sm text-stone-400 mb-4 text-center">上から下へ、<span class="text-yellow-400 font-bold">古い順</span>（明治初期→後期→大正）に並べ替えてください。</p>
+                        <div class="space-y-2 mb-6">${listHtml}</div>
+                        <div class="flex justify-center space-x-4">
+                            <button onclick="checkTimelineOrder()" class="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform active:scale-95">答え合わせ</button>
+                        </div>
+                    `;
+                }
+            }
+            // --- LINK MASTER GAME ---
+            else if (state.activeGame === 'linkmaster') {
+                if (state.game.phase === 'complete') {
+                    const score = state.game.score;
+                    const historyHtml = state.game.history.map(rec => {
+                         const q = rec.item;
+                         const isCorrect = rec.correct;
+                         return `
+                            <div class="bg-stone-700 p-3 rounded mb-2 border-l-4 ${isCorrect ? 'border-green-500' : 'border-red-500'} text-left">
+                                <div class="flex justify-between items-center mb-1">
+                                    <div class="font-bold text-yellow-400">${q.name}</div>
+                                    <span class="text-xs ${isCorrect ? 'text-green-400' : 'text-red-400'} font-bold">${isCorrect ? '〇' : '×'}</span>
+                                </div>
+                                <div class="text-xs text-stone-200 mb-1">人物: ${q.person} / 出版: ${q.publisher}</div>
+                                <div class="text-xs text-stone-400">${DATA[q.originalCat].find(i=>i.id===q.id).desc}</div>
+                            </div>
+                         `;
+                    }).join('');
+
+                    contentHtml = `
+                        <div class="text-center py-6 animate-fade-in">
+                            <h2 class="text-3xl font-bold text-yellow-400 mb-2">ゲーム終了！</h2>
+                            <p class="text-xl mb-4">スコア: ${score} / 5</p>
+                            
+                            <div class="bg-stone-800 p-4 rounded-lg mb-6 max-h-60 overflow-y-auto">
+                                <h3 class="text-stone-300 font-bold mb-3 border-b border-stone-600 pb-2">結果詳細・解説</h3>
+                                ${historyHtml}
+                            </div>
+
+                            <button onclick="initLinkMasterGame(); renderActiveGame();" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-6 rounded-full inline-flex items-center">
+                                <i data-lucide="refresh-cw" class="mr-2 w-4 h-4"></i> もう一度
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    const isPersonPhase = state.game.phase === 'person-select';
+                    const choicesHtml = state.game.choices.map((c, idx) => `
+                        <button onclick="handleLinkMasterAnswer('${c.replace(/'/g, "\\'")}', '${isPersonPhase ? 'person' : 'publisher'}')" class="bg-stone-700 hover:bg-purple-700 hover:scale-105 transition-all p-4 rounded-lg font-bold text-lg border border-stone-600 text-white break-words">
+                            ${c}
+                        </button>
+                    `).join('');
+
+                    contentHtml = `
+                         <div class="text-center mb-8">
+                             <span class="text-xs text-stone-400 block mb-2">問題 ${state.game.history.length + 1} / 5</span>
+                             <h2 class="text-3xl font-serif font-bold text-yellow-400 mb-6">${state.game.currentQuestion?.name}</h2>
+                             
+                             <div class="flex justify-center items-center gap-2 mb-4">
+                                 <div class="h-2 w-2 rounded-full ${isPersonPhase ? 'bg-white animate-ping-slow' : 'bg-green-500'}"></div>
+                                 <div class="h-1 w-8 ${!isPersonPhase ? 'bg-green-500' : 'bg-stone-600'}"></div>
+                                 <div class="h-2 w-2 rounded-full ${!isPersonPhase ? 'bg-white animate-ping-slow' : 'bg-stone-600'}"></div>
+                             </div>
+                             
+                             <p class="text-lg font-bold text-purple-200">
+                                 ${isPersonPhase ? 'この作品・雑誌の「人物」は？' : '関連する「出版社・結社・掲載誌」は？'}
+                             </p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${choicesHtml}</div>
+                    `;
+                }
+            }
+
+            container.innerHTML = `
+                <div class="bg-stone-800 p-6 rounded-xl text-stone-100 shadow-xl max-w-2xl mx-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold flex items-center"><i data-lucide="${icon}" class="mr-2 w-6 h-6"></i> ${title}</h3>
+                        <button onclick="closeGame()" class="text-sm bg-stone-600 px-3 py-1 rounded hover:bg-stone-500">終了</button>
+                    </div>
+                    ${contentHtml}
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // --- Memory Game Logic (Modified) ---
+        function initMemoryGame() {
+            // Get Magazines only for simplicity
+            const shuffledMags = [...DATA.magazines].sort(() => 0.5 - Math.random()).slice(0, 6);
+            const deck = [];
+            shuffledMags.forEach(item => {
+                deck.push({ id: item.id, content: item.name, type: 'name', pairId: item.id, fullContent: item.name });
+                deck.push({ id: `${item.id}-pair`, content: item.group.split('・')[0], fullContent: item.group, type: 'person', pairId: item.id });
+            });
+            state.game = {
+                cards: deck.sort(() => 0.5 - Math.random()),
+                selectedIndices: [],
+                matchedPairs: [],
+                mistakes: [], 
+                attempts: 0,
+                disabled: false
+            };
+        }
+
+        function handleMemoryClick(index) {
+            const g = state.game;
+            if (g.disabled || g.selectedIndices.includes(index)) return;
+
+            g.selectedIndices.push(index);
+            renderActiveGame();
+
+            if (g.selectedIndices.length === 2) {
+                g.disabled = true;
+                g.attempts++;
+                const [idx1, idx2] = g.selectedIndices;
+                const c1 = g.cards[idx1];
+                const c2 = g.cards[idx2];
+                
+                if (c1.pairId === c2.pairId) {
+                    // Match
+                    setTimeout(() => {
+                        g.matchedPairs.push(c1.pairId);
+                        g.selectedIndices = [];
+                        g.disabled = false;
+                        renderActiveGame();
+                    }, 500);
+                } else {
+                    // Mismatch
+                    if (!g.mistakes.includes(c1.pairId)) { 
+                        g.mistakes.push(c1.pairId);
+                        // Add to Review Queue
+                        const item = DATA.magazines.find(m => m.id === c1.pairId);
+                        addToReviewQueue(item, 'memory');
+                    }
+                    if (!g.mistakes.includes(c2.pairId)) {
+                        g.mistakes.push(c2.pairId);
+                        const item = DATA.magazines.find(m => m.id === c2.pairId);
+                        addToReviewQueue(item, 'memory');
+                    }
+
+                    setTimeout(() => {
+                        g.selectedIndices = [];
+                        g.disabled = false;
+                        renderActiveGame();
+                    }, 1000);
+                }
+            }
+        }
+
+        // --- Timeline Game Logic (Modified) ---
+        function initTimelineGame() {
+            const candidates = [
+                ...DATA.magazines.filter(m => m.yearInt).map(m => ({...m, type: '雑誌'})),
+                ...DATA.poetry.filter(p => p.yearInt).map(p => ({...p, type: '詩歌'}))
+            ];
+            const selected = candidates.sort(() => 0.5 - Math.random()).slice(0, 5);
+            state.game = {
+                items: selected,
+                status: 'playing'
+            };
+        }
+
+        function moveTimelineItem(index, direction) {
+            if (state.game.status !== 'playing') return;
+            const items = state.game.items;
+            const targetIndex = index + direction;
+            if (targetIndex >= 0 && targetIndex < items.length) {
+                [items[index], items[targetIndex]] = [items[targetIndex], items[index]];
+                renderActiveGame();
+            }
+        }
+
+        function checkTimelineOrder() {
+            const items = state.game.items;
+            let isCorrect = true;
+            for (let i = 0; i < items.length - 1; i++) {
+                if (items[i].yearInt > items[i+1].yearInt) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+            state.game.status = 'result';
+            state.game.isCorrect = isCorrect;
+            
+            if (!isCorrect) {
+                // Add all items in the timeline to review queue if easy tracking not possible
+                // Better: Just pick one random item from the set to review timeline skills?
+                // Let's just pick the first one as a representative "Timeline check"
+                addToReviewQueue(items[0], 'timeline'); 
+            }
+            renderActiveGame();
+        }
+
+        // --- LinkMaster Game Logic (Modified) ---
+        function initLinkMasterGame() {
+            state.game = {
+                phase: 'question',
+                currentQuestion: null,
+                choices: [],
+                score: 0,
+                history: []
+            };
+            nextLinkMasterQuestion();
+        }
+
+        function getLinkMasterPool() {
+            const pool = [];
+            DATA.magazines.forEach(m => {
+                const match = m.group.match(/(.*?)\s*\((.*?)\)/);
+                const person = match ? match[1] : m.group;
+                const pub = match ? match[2] : '（結社/発行所なし）';
+                pool.push({ id: m.id, name: m.name, person: person, publisher: pub, type: '雑誌', originalCat: 'magazines' });
+            });
+            ['poetry', 'tanka', 'haiku'].forEach(cat => {
+                DATA[cat].forEach(item => {
+                    const person = item.author || item.representative;
+                    const pub = item.mag || '（掲載誌なし）';
+                    pool.push({ id: item.id, name: item.name, person: person, publisher: pub, type: '作品', originalCat: cat });
+                });
+            });
+            return pool;
+        }
+
+        function nextLinkMasterQuestion() {
+            const g = state.game;
+            if (g.history.length >= 5) {
+                g.phase = 'complete';
+                renderActiveGame();
+                return;
+            }
+            const pool = getLinkMasterPool();
+            const q = pool[Math.floor(Math.random() * pool.length)];
+            g.currentQuestion = q;
+            generateLinkChoices(q, 'person');
+            g.phase = 'person-select';
+            renderActiveGame();
+        }
+
+        function generateLinkChoices(correctItem, type) {
+            const pool = getLinkMasterPool();
+            const correctValue = correctItem[type];
+            const others = pool
+                .filter(d => d[type] !== correctValue && d[type] !== 'ー' && d[type] !== '（掲載誌なし）')
+                .map(d => d[type]);
+            const uniqueOthers = [...new Set(others)];
+            const wrongChoices = uniqueOthers.sort(() => 0.5 - Math.random()).slice(0, 3);
+            state.game.choices = [...wrongChoices, correctValue].sort(() => 0.5 - Math.random());
+        }
+
+        function handleLinkMasterAnswer(answer, type) {
+            const g = state.game;
+            const q = g.currentQuestion;
+            
+            if (type === 'person') {
+                if (answer === q.person) {
+                    generateLinkChoices(q, 'publisher');
+                    g.phase = 'publisher-select';
+                    renderActiveGame();
+                } else {
+                    g.history.push({ item: q, correct: false });
+                    addToReviewQueue(DATA[q.originalCat].find(i=>i.id===q.id), 'linkmaster', q);
+                    nextLinkMasterQuestion(); // Move to next on fail in standard game
+                }
+            } else if (type === 'publisher') {
+                if (answer === q.publisher) {
+                    g.score++;
+                    g.history.push({ item: q, correct: true });
+                    nextLinkMasterQuestion();
+                } else {
+                    g.history.push({ item: q, correct: false });
+                    addToReviewQueue(DATA[q.originalCat].find(i=>i.id===q.id), 'linkmaster', q);
+                    nextLinkMasterQuestion();
+                }
+            }
+        }
+
+        // --- Review Game Logic ---
+        function initReviewGame() {
+            if (state.reviewQueue.length === 0) return;
+            state.game = {
+                reviewItem: null,
+                reviewPhase: null,
+                reviewChoices: [],
+                showAnswer: false,
+                reviewFinished: false
+            };
+            nextReviewItem();
+        }
+
+        function nextReviewItem() {
+            if (state.reviewQueue.length === 0) {
+                state.game.reviewFinished = true;
+                renderActiveGame();
+                return;
+            }
+            // Pick first item
+            const item = state.reviewQueue[0];
+            state.game.reviewItem = item;
+            state.game.showAnswer = false;
+
+            // Setup Question
+            if (item.type === 'linkmaster') {
+                state.game.reviewPhase = 'person'; // Simplified review: ask Person first
+                generateReviewChoices(item.questionData, 'person');
+            } else if (item.type === 'memory') {
+                // Generate simple choices: "Which person matches [Magazine Name]?"
+                const correct = item.data.group.split('・')[0];
+                const others = DATA.magazines.filter(m => m.id !== item.id).map(m => m.group.split('・')[0]);
+                const wrong = others.sort(() => 0.5 - Math.random()).slice(0, 3);
+                state.game.reviewChoices = [...wrong, correct].sort(() => 0.5 - Math.random());
+                state.game.correctAnswer = correct;
+            } else if (item.type === 'timeline') {
+                // For simplified timeline review: Just remove it (since user can't re-sort single items easily in this UI framework)
+                removeFromReviewQueue(item.id, item.type);
+                nextReviewItem();
+                return;
+            }
+            renderActiveGame();
+        }
+
+        function generateReviewChoices(q, type) {
+            const pool = getLinkMasterPool();
+            const correctValue = q[type];
+            const others = pool
+                .filter(d => d[type] !== correctValue && d[type] !== 'ー')
+                .map(d => d[type]);
+            const uniqueOthers = [...new Set(others)];
+            const wrongChoices = uniqueOthers.sort(() => 0.5 - Math.random()).slice(0, 3);
+            state.game.reviewChoices = [...wrongChoices, correctValue].sort(() => 0.5 - Math.random());
+            state.game.correctAnswer = correctValue;
+        }
+
+        function handleReviewAnswer(answer) {
+            const item = state.game.reviewItem;
+            const correct = state.game.correctAnswer;
+
+            if (answer === correct) {
+                // Check if mult-step (Linkmaster)
+                if (item.type === 'linkmaster' && state.game.reviewPhase === 'person') {
+                    state.game.reviewPhase = 'publisher';
+                    generateReviewChoices(item.questionData, 'publisher');
+                    renderActiveGame();
+                    return;
+                }
+                // Correct! Remove from queue
+                removeFromReviewQueue(item.id, item.type);
+                // Show brief success or just next? Let's go next
+                nextReviewItem();
+            } else {
+                // Incorrect
+                item.mistakes++;
+                state.game.showAnswer = true;
+                renderActiveGame();
+            }
+        }
+
+    </script>
+</body>
+</html>
